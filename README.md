@@ -1,114 +1,77 @@
-# Blind-Match
-## Blind-Match: Efficient Homomorphic Encryption-Based 1:N Matching for Privacy-Preserving Biometric Identification
-![Overview of Blind-Match](images/Blind-Match.png)
+# CyperCare · Blind-Match 기반 32D 의료 유사 기록 검색 (Lattigo v5)
 
-Official repository for **Blind-Match: Efficient Homomorphic Encryption-Based 1:N Matching for Privacy-Preserving Biometric Identification(CIKM'24)**
-by 
-Hyunmin Choi<sup>1,2</sup>, Jiwon Kim<sup>2</sup>, Chiyoung Song<sup>1</sup>, Simon S. Woo<sup>2** </sup>, and Hyoungshick Kim<sup>2** </sup>.
+**연구/수업용 프로토타입. 공식 Blind-Match 구현에서 알고리즘 구성을 참고했습니다.**
 
-<sup>1</sup> NAVER Cloud, South Korea
-<sup>2</sup> Sungkyunkwan University, South Korea
+참고: https://github.com/hm-choi/blind-match (Choi et al., *Blind-Match*, CIKM 2024).
+원본 README는 **비상업적 사용만 허용**한다고 명시합니다. 적용·배포 전 원저작자의 이용조건을 확인하세요.
 
-** Corresponding author
+## 차이점
 
-You can read the paper here: 
-[ArXiv Link](https://arxiv.org/abs/2408.06167)
-[ACM Libraries](https://dl.acm.org/doi/10.1145/3627673.3680017)
+원본은 Go + **Lattigo v5**, Linux, 생체 정보 64D/128D, 클라이언트 `.so`, 복수 클러스터를 기준으로 합니다. 이 실험은 Mac에서 직접 Go 프로그램을 실행하며, UCI Heart Disease 전처리 벡터 **32차원 × 283개**를 사용합니다. ONNX 이미지 인식은 불필요합니다.
 
-## 1. Server Setting
-- In this test, there are five servers are used.
-  - A client, a main server, and three cluster servers.
-  
-- [Note] If you're not in a situation where you're going to have five servers, please prepare two servers: A client and a cluster (Use cluster1).
+원본 `server/cluster1/blind_match/he_module.go` 의 **Input Ciphertext Expansion + HE_Cossim** 구조를 32D에 맞게 이식했습니다. 1개의 질의 암호문을 마스킹/회전으로 **2개의 16D 질의 암호문으로 확장**(LOG_NUM_INPUT_CTXT=1)한 다음, **암호화된 DB와의 내적 → 회전 합산 → 마스킹 → 결과 압축**을 구현합니다. 8,192개 CKKS 슬롯을 사용하여 하나의 블록에 512개의 32D 기록을 담으며, 283개의 기록은 2개의 DB 암호문(16D 절반마다 1개)에 담습니다. 전체 점수는 압축된 결과 암호문 하나로 복호화합니다.
 
-- We use NAVER Cloud servers (https://www.ncloud.com/product/compute/server)
-  - All server specs are Standard-g2 Server.
-  - CentOS 7.8.64
-  - Two cores (Intel(R) Xeon(R) Gold 5220 CPU @ 2.20GHz) with 8GB DRAM
+**아직 빠진 것:** 더 큰 입력 암호문 확장 수준(LOG_NUM_INPUT_CTXT>1)과 비교·최적화, 독립 클라이언트/서버 경계, 요청 암호문 직렬화, 검색 API 연결, 서버로부터의 비밀키 분리, 성능 최적화. **완성된 Blind-Match 전체 시스템이나 배포 가능한 의료보안 서비스라고 주장하지 않습니다.**
 
-## 2. Installation
-### Requirements
-- OS: Linux
-- Python: 3.9 or higher version
-  - aiohttp==3.8.4
-  - Flask==2.2.3
-  - numpy==1.24.2
-  - onnx==1.15.0
-  - onnxruntime==1.16.3
-  - triton==2.1.0
-- Go: go1.21 or higher version
-  - Lattigo V5 library (https://github.com/tuneinsight/lattigo)
+## 사전 요구사항
 
-## 3. Setting
-### 3.1 Prepare Dataset
-(1) Fingerprint Datasets
-- PolyU Cross Sensor Fingerprint Database (PolyU)
-  - It can be obtained by contacting the Hong Kong Polytechnic University.
+- macOS Apple Silicon / Intel (또는 Linux)
+- Go 1.21+ (`go version`). 원본 소스가 고정한 `github.com/tuneinsight/lattigo/v5 v5.0.2`를 사용합니다.
+- Python + NumPy (기존 preprocessing 가상환경)
+- `~/CyperCare/preprocessing/data/processed/heart/`의 `database.npy`, `queries.npy`, `database_ids.csv`
 
-- FVC(Fingerprint Verification Competition) Datasets
-  - We use three versions (2000, 2002, 2004) of the FVC datasets in this experiment.
-  - Each dataset can be obtained by the homepage of the Fingerprint Verification Competition.
-  - FVC 2000 can be obtained on the website: http://bias.csr.unibo.it/fvc2000/download.asp
-  - FVC 2002 can be obtained on the website: http://bias.csr.unibo.it/fvc2002/download.asp
-  - FVC 2004 can be obtained on the website: http://bias.csr.unibo.it/fvc2004/download.asp
+이 코드는 **OpenFHE CMake를 사용하지 않습니다.** 이전 OpenFHE 예제와 혼합하지 마세요.
 
-- CASIA V5 Datasets
-  - It can be obtained by contacting the website of the Institute of Automation Chinese Academy of Sciences: http://english.ia.cas.cn/db/201611/t20161101_169922.html
+## 설치
 
+```bash
+cd ~/CyperCare
+# 기존 BlindMatchCore 폴더가 있으면 git clone 생략
+git clone https://github.com/VEIL010/BlindMatchCore.git
+cd BlindMatchCore
+# 이 ZIP 압축 해제 후 go.mod, cmd/, tools/, README.md, .gitignore 를 복사
+# (기존 저장소 파일에 변경 사항이 있다면 먼저 git status 확인)
+go version
+go mod tidy
+```
 
-(2) Face Datasets
-- MS1Mv3 Datasets
-  - It consists of 93K identities and 5.1M images. 
-  - It is used for training the ResNet-18 based CNN model.
-- LFW Datasets
-  - In this dataset, 13,233 images of 5,749 people were detected. It is used for evaluation.
-- CFP-FP Datasets
-  - It defines 3500 positive and 3500 negative image pairs. It is used for evaluation.
-- AgeDB Datasets
-  - It contains 16,488 grayscale images of celebrities from 568 subjects aged 1-101 years. It is used for evaluation.
-- IJB-C Datasets
-  - It contains 138,000 face images. It is used for evaluation.
+## 1. 전처리된 283개 데이터 내보내기
 
-###  3.2 Data Preprocessing
-We provide the preprocessed fingerprint dataset (FVC 2002 DB1).
-It can be obtained by contacting the website: https://figshare.com/articles/dataset/FVC2002_DB1_zip/25211777
+```bash
+cd ~/CyperCare/BlindMatchCore
+source ~/CyperCare/preprocessing/.venv/bin/activate
+python tools/export_heart.py \
+  --pipeline-dir "$HOME/CyperCare/preprocessing/data/processed/heart" \
+  --out data
+python tools/test_layout.py --data-dir data
+```
 
-### 3.3 Model Training
-- We use ResNet-18-based CNN architecture for feature vector extraction.
-- Detailed guide is in the ```training``` directory.
+`PASS: input expansion ... matches plaintext cosine`이 출력되어야 합니다. 이는 **레이아웃을 NumPy로 검사한 결과이며 CKKS 실행 검증은 아닙니다**.
 
-### 3.4 Generate Key and Ciphertext Database
-- To simulate our code, it is needed the key pair in each cluster. And ciphertext database in each cluster's storage.
-- The detailed manual of generating the key pair and ciphertext database is in the ```setup``` directory.
+## 2. 암호화된 1:N 검색 실행
 
-### 3.5. Client Setting
-- The Client requests the HE-based biometric match to the server.
-- It extracts the feature vector from the biometric image, encrypts it, and sends the ciphertext to the main server using HTTP POST API.
-- After receiving the HTTP response from the main server, then the client decrypts the result ciphertext in the body of the response and obtains the ID of the image.
-- The detailed manual of the client's usage is in the ```client``` directory.
+```bash
+cd ~/CyperCare/BlindMatchCore
+go run ./cmd/heart-match -data-dir data -topk 5 -output data/ckks_results.json
+```
 
-### 3.6 Main Server Setting
-- The main server has the role of the main node in the cluster architecture.
-- When receive the HTTP POST API from the client, then send it each cluster and combine the responses of clusters. And send it to the client as a response to the client's HTTP request.
-- Fix the port number, each cluster's URL, and run this server.
-- The detailed manual of the main server's usage is in the ```main``` directory.
+이 코드의 암호화 매칭은 원본 연구의 `HE_Cossim` 및 Input Ciphertext Expansion(LOG_NUM_INPUT_CTXT=1)을 단일 프로세스로 구현한 것입니다. 출력에서 5개 기록의 CKKS 복호화 점수와 평문 점수, 오차, 순위 일치 여부, 실행 시간을 확인합니다.
 
-### 3.7 Cluster Server Setting
-- Each cluster server has the role of cluster node in the cluster architecture.
-- When receiving the HTTP POST API from the main server, and each cluster conducts the Input Ciphertext Expansion (Algorithm 2) and HE-Cossim with CCM (Algorithm 1) which are introduced in our paper.
-- Set up the key path and ciphertext database path, and fix the port number.
-- Run each cluster server.
-- The detailed manual of the each cluster's usage is in the ```cluster1``` directory.
+**설치/빌드 상태:** 작성 환경에 Go 1.23이 있지만 Lattigo v5 의존성을 다운로드할 인터넷 접근이 없어 실제 `go run` 컴파일 및 암호화 연산 검증은 수행하지 못했습니다. Mac에서 컴파일 오류가 나오면 로그를 확인하고 해당 API 차이를 수정해야 합니다.
 
-## 4. Run codes
-- Run the Main server and three cluster servers.
-- Run the Client code.
+## 보안 경계
 
-### How to use
-See README.md files in each directory for guides.
+실험은 공개 연구 데이터만 다룹니다. 민감한 실제 의료 기록은 사용하지 마세요.
 
-## Publications
-Blind-Match: Efficient Homomorphic Encryption-Based 1:N Matching for Privacy-Preserving Biometric Identification, CIKM'24, Applied Research Track
+- 현재 **한 프로세스에 비밀키와 평가 엔진이 함께 존재**합니다. 암호화 매칭 흐름을 실험할 뿐, 서버와 키 격리의 실제 보안성을 보장하지 않습니다.
+- 실제 분리 시 **클라이언트만 비밀키를 보유**, 서버는 공개키/평가기 및 암호화된 DB만 받도록 설계해야 합니다.
+- 원본 일부 코드는 서버에서 비밀키 파일도 불러오므로, 보안 요구사항에 따라 그대로 재사용하지 마세요.
+- `data/`는 Git에 올리지 않습니다. `data/`가 `.gitignore`로 제외됩니다.
 
-## License
-This is available for the non-commercial purpose only. 
+## 다음 구현 단계
+
+1. 위 32D/283개 CKKS Top-5 순위 확인
+2. 복호화 키 없는 독립 Go cluster 서버 + client CLI 분리
+3. `/v1/search`의 `ckks-hec3` 와 HTTP(base64 암호문) 연결
+4. 원본 논문의 다중 확장 수준(LOG_NUM_INPUT_CTXT>1) 비교 및 HE-C³ 최적화
+5. C 화면에서 `plaintext` / `ckks-hec3` 선택 및 성능·Top-K 비교

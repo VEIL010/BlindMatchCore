@@ -1,0 +1,11 @@
+/data/
+*.jsonl
+.DS_Store
+.venv/
+build/
+
+/heart-match
+
+/heart-match
+
+/heart-match
