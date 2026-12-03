@@ -9,3 +9,9 @@ build/
 /heart-match
 
 /heart-match
+
+/diabetes-match
+
+/diabetes-full
+__pycache__/
+*.pyc
