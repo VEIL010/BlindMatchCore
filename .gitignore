@@ -15,3 +15,6 @@ build/
 /diabetes-full
 __pycache__/
 *.pyc
+/ckks-client
+/ckks-server
+*.key
