@@ -181,7 +181,9 @@ func (s *server) search(w http.ResponseWriter, r *http.Request) {
 	}
 	evaluator := hefloat.NewEvaluator(params, sess.evalKeys)
 	// The server only sees encrypted data and evaluation keys; no decryptor.
+	started := time.Now()
 	result, err := ckksnet.HECossim(q, sess.blocks, evaluator, sess.dimension)
+	computeMS := float64(time.Since(started).Microseconds()) / 1000
 	if err != nil {
 		log.Printf("HE evaluation error: %v", err)
 		fail(w, 500, "homomorphic evaluation failed")
@@ -192,8 +194,38 @@ func (s *server) search(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "serialization failed")
 		return
 	}
-	respond(w, 200, ckksnet.SearchResponse{Ciphertext: b, RecordCount: sess.count, Dimension: sess.dimension})
+	respond(w, 200, ckksnet.SearchResponse{Ciphertext: b, RecordCount: sess.count, Dimension: sess.dimension, ElapsedMS: computeMS})
 }
+
+// release explicitly removes a completed batch so a streaming Client can
+// process large databases without leaving 13+ sessions in server memory.
+// This endpoint is intentionally available on the same loopback-only server.
+func (s *server) release(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		SessionID string `json:"session_id"`
+	}
+	if !parse(w, r, &req) {
+		return
+	}
+	if len(req.SessionID) < 32 || len(req.SessionID) > 128 {
+		fail(w, 400, "invalid session ID")
+		return
+	}
+	s.mu.Lock()
+	sess, ok := s.sessions[req.SessionID]
+	if !ok {
+		s.mu.Unlock()
+		fail(w, 404, "unknown session")
+		return
+	}
+	// Do not free the session while a search or upload uses its blocks.
+	sess.mu.Lock()
+	delete(s.sessions, req.SessionID)
+	sess.mu.Unlock()
+	s.mu.Unlock()
+	respond(w, 200, ckksnet.Ack{Status: "ok"})
+}
+
 func main() {
 	addr := flag.String("listen", "127.0.0.1:8300", "local-only address; avoid public exposure")
 	flag.Parse()
@@ -212,7 +244,8 @@ func main() {
 	mux.HandleFunc("/v1/setup", s.setup)
 	mux.HandleFunc("/v1/enroll-block", s.enroll)
 	mux.HandleFunc("/v1/search", s.search)
-	srv := &http.Server{Addr: *addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 2 * time.Minute, WriteTimeout: 2 * time.Minute, MaxHeaderBytes: 1 << 20}
+	mux.HandleFunc("/v1/release", s.release)
+	srv := &http.Server{Addr: *addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 2 * time.Minute, WriteTimeout: 20 * time.Minute, MaxHeaderBytes: 1 << 20}
 	log.Printf("CKKS-only evaluation server listening at http://%s (no private key)", *addr)
 	err := srv.ListenAndServe()
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {

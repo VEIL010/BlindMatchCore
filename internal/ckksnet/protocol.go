@@ -22,9 +22,10 @@ type SearchRequest struct {
 	Query     []byte `json:"query"`
 }
 type SearchResponse struct {
-	Ciphertext  []byte `json:"ciphertext"`
-	RecordCount int    `json:"record_count"`
-	Dimension   int    `json:"dimension"`
+	Ciphertext  []byte  `json:"ciphertext"`
+	RecordCount int     `json:"record_count"`
+	Dimension   int     `json:"dimension"`
+	ElapsedMS   float64 `json:"elapsed_ms,omitempty"`
 }
 type Ack struct {
 	Status  string `json:"status"`
