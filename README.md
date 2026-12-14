@@ -162,37 +162,14 @@ cd ~/CyperCare/BlindMatchCore
 
 `Top-5 exact order: true`는 **이 실험에서 평문과 CKKS의 상위 5개 순서가 같았다**는 의미입니다. 모든 Query에서의 정확도나 임상적 유사성을 입증하는 지표는 아닙니다. CKKS는 근사 동형암호이므로 결과에 작은 수치 오차가 발생할 수 있습니다.
 
-## 7. Current Status & Roadmap
 
-- [x] 283개 기록 × 32차원 벡터 입력
-- [x] NumPy 기반 Input Expansion / 압축 레이아웃 검증
-- [x] CKKS 질의·DB 암호화
-- [x] 2-way Input Ciphertext Expansion
-- [x] 암호문 유사도 계산 및 점수 압축
-- [x] Query #0의 평문 vs CKKS Top-5 순서 일치
-- [ ] 20개 Query 전체 반복 평가 및 오차·시간 통계
-- [ ] 독립 클라이언트/서버 분리 및 비밀키 격리
-- [ ] 암호문 직렬화·HTTP 전송
-- [ ] Medical-Search-API의 `ckks-hec3` 엔진 연결
-- [ ] Interface에서 암호화 검색 실행
-- [ ] 원본 논문의 추가 입력 확장 설정 및 다중 클러스터 성능 비교
-
-## 8. Security & Limitations
-
-이 저장소는 **연구용 프로토타입이며 실제 환자 정보를 처리하거나 의료 서비스에 배포할 수 있는 수준의 시스템이 아닙니다.**
-
-1. 현재 **비밀키 생성과 복호화가 검색 연산과 동일한 프로세스에 존재**합니다. 실제 서버-클라이언트 간 비밀키 격리가 구현된 것은 아닙니다.
-2. 현재 프로그램은 실험용으로 평문 DB와 Query를 로컬에서 읽고 평문 기준 점수를 계산합니다. 암호화 검색 결과를 평가하기 위한 구조입니다.
-3. 입력은 UCI 연구용 공개 데이터셋으로 준비한 벡터이며, 암호화만으로 접근제어·인증·전송구간 보안이 완성되는 것은 아닙니다.
-4. 원본 Blind-Match의 전체 최적화 및 클러스터 아키텍처를 재현한 것은 아닙니다.
-
-## 9. Related Repositories
+## 7. Related Repositories
 
 - [Medical-Data-Pipeline](https://github.com/VEIL010/Medical-Data-Pipeline): 의료 데이터 전처리
 - [Medical-Search-API](https://github.com/VEIL010/Medical-Search-API): 평문 검색 API 및 암호화 검색 연동 예정
 - [Interface-](https://github.com/VEIL010/Interface-): 의료 기록 검색 UI
 
-## 10. References & Usage
+## 8. References & Usage
 
 - Choi et al., **Blind-Match: Efficient Homomorphic Encryption-Based 1:N Matching for Privacy-Preserving Biometric Identification**, CIKM 2024 — [Official repository](https://github.com/hm-choi/blind-match) · [Paper](https://arxiv.org/abs/2408.06167)
 - [Lattigo v5](https://github.com/tuneinsight/lattigo)
