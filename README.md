@@ -51,7 +51,6 @@ Medical-Data-Pipeline
                   JSON experiment report
 ```
 
-현재 모든 단계는 **하나의 로컬 프로세스에서 실행**합니다. 독립적인 클라이언트·서버 통신, 서버의 비밀키 격리, Medical-Search-API 연결은 아직 구현되지 않았습니다.
 
 ## 3. Repository Structure
 
@@ -69,7 +68,6 @@ BlindMatchCore/
 └── README.md
 ```
 
-로컬 실행 시 생성되는 `data/`, `heart-match` 실행 파일은 Git에 업로드하지 않습니다. 프로젝트에 별도로 존재하는 `server/` 참조 코드는 이번 `cmd/heart-match` 실행 경로에 포함되지 않습니다.
 
 ## 4. Requirements
 
